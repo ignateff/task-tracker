@@ -17,6 +17,9 @@ describe("formatClock", () => {
     ["Asia/Kathmandu", "18:19:56", "UTC+5:45"],
     ["Pacific/Marquesas", "03:04:56", "UTC−9:30"],
     ["Pacific/Chatham", "01:19:56", "UTC+12:45"],
+    // Two-digit hour with zero minutes: the hour must not be zero-padded and the
+    // minutes suffix must still be dropped, so `UTC+14` and never `UTC+14:00`.
+    ["Pacific/Kiritimati", "02:34:56", "UTC+14"],
   ])("formats %s", (timeZone, time, utcOffset) => {
     const result = formatClock(instant, timeZone);
     expect(result).toEqual({ time, timeZone, utcOffset });

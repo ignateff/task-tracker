@@ -35,8 +35,11 @@ export function formatClock(instant: Date, timeZone: string): ClockDisplay {
     if (value === undefined) throw new RangeError(`Missing Intl part: ${type}`);
     return value;
   };
+  // `hour: "2-digit"` is normally padded, but that comes from locale data; pad here so the
+  // documented `HH:MM:SS` contract holds on any ICU build rather than trusting the runtime.
+  const field = (type: Intl.DateTimeFormatPartTypes): string => part(type).padStart(2, "0");
   return {
-    time: `${part("hour")}:${part("minute")}:${part("second")}`,
+    time: `${field("hour")}:${field("minute")}:${field("second")}`,
     timeZone,
     utcOffset: normalizeOffset(part("timeZoneName")),
   };

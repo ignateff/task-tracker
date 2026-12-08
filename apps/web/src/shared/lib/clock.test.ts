@@ -10,6 +10,26 @@ import { formatClock } from "./clock";
 const OFFSET_SHAPE = /^UTC(?:[+−](?:0:(?:0[1-9]|[1-5]\d)|[1-9]\d?(?::(?:0[1-9]|[1-5]\d))?))?$/;
 const TIME_SHAPE = /^\d{2}:\d{2}:\d{2}$/;
 
+/**
+ * Runs `run` against a stand-in `Intl.DateTimeFormat` that reports `parts` verbatim, so the
+ * guards that only fire on hostile or unexpected ICU output can be exercised through the
+ * public entry point. The real constructor is always restored, even when `run` throws.
+ */
+function withStubFormatToParts(parts: Intl.DateTimeFormatPart[], run: () => void): void {
+  const RealDateTimeFormat = Intl.DateTimeFormat;
+  class StubDateTimeFormat {
+    formatToParts(): Intl.DateTimeFormatPart[] {
+      return parts;
+    }
+  }
+  Intl.DateTimeFormat = StubDateTimeFormat as unknown as typeof Intl.DateTimeFormat;
+  try {
+    run();
+  } finally {
+    Intl.DateTimeFormat = RealDateTimeFormat;
+  }
+}
+
 describe("formatClock", () => {
   const instant = new Date("2026-07-01T12:34:56Z");
   test.each([
@@ -233,5 +253,65 @@ describe("formatClock", () => {
       timeZone: "Africa/Monrovia",
       utcOffset: "UTC",
     });
+  });
+
+  test("pads Intl fields so HH:MM:SS holds on any locale dataset", () => {
+    // `hour: "2-digit"` is a *request*, and whether ICU honours it is locale data, not a
+    // guarantee: some datasets return `5` for the hour. The module promises zero-padded
+    // fields regardless, so an unpadded part has to come back padded rather than as `5:4:6`.
+    withStubFormatToParts(
+      [
+        { type: "hour", value: "5" },
+        { type: "minute", value: "4" },
+        { type: "second", value: "6" },
+        { type: "timeZoneName", value: "GMT+05:00" },
+      ],
+      () => {
+        expect(formatClock(instant, "Asia/Yekaterinburg")).toEqual({
+          time: "05:04:06",
+          timeZone: "Asia/Yekaterinburg",
+          utcOffset: "UTC+5",
+        });
+      },
+    );
+  });
+
+  test("never reports a zero offset when the offset part is missing", () => {
+    // A hand-written UTC offset would be the worst possible failure mode: the displayed time
+    // would come from one zone and the offset label from another. Every required field has
+    // to be present, and an absent offset must throw instead of defaulting to `UTC`.
+    withStubFormatToParts(
+      [
+        { type: "hour", value: "12" },
+        { type: "minute", value: "34" },
+        { type: "second", value: "56" },
+      ],
+      () => {
+        expect(() => formatClock(instant, "UTC")).toThrow(RangeError);
+        expect(() => formatClock(instant, "UTC")).toThrow(/timeZoneName/);
+      },
+    );
+    withStubFormatToParts([{ type: "hour", value: "12" }], () => {
+      expect(() => formatClock(instant, "UTC")).toThrow(RangeError);
+    });
+  });
+
+  test("rejects an offset label it cannot normalize", () => {
+    // `normalizeOffset` understands exactly `GMT` and `GMT±HH:MM`. Anything else — a shorter
+    // label from another ICU version, a `UTC`-spelled label, a sub-minute offset — has no
+    // documented display form, so it must throw rather than be passed through or guessed.
+    for (const value of ["GMT+05", "UTC+05:00", "GMT-00:44:30", ""]) {
+      withStubFormatToParts(
+        [
+          { type: "hour", value: "12" },
+          { type: "minute", value: "34" },
+          { type: "second", value: "56" },
+          { type: "timeZoneName", value },
+        ],
+        () => {
+          expect(() => formatClock(instant, "UTC"), value).toThrow(RangeError);
+        },
+      );
+    }
   });
 });

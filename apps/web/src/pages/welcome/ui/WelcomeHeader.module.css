@@ -1,0 +1,39 @@
+.header {
+  border-bottom: 1px solid var(--mantine-color-gray-3);
+}
+
+.content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.brand,
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--mantine-color-blue-8);
+  text-decoration: none;
+}
+
+.brand {
+  gap: 8px;
+  font-weight: 700;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.brand:focus-visible,
+.nav a:focus-visible {
+  outline: 2px solid var(--mantine-color-blue-8);
+  outline-offset: 2px;
+}

@@ -24,7 +24,13 @@ test("the welcome page loads and renders at desktop and mobile widths", async ({
         exact: true,
       }),
     ).toBeVisible();
-    const link = page.getByRole("link", { name: "Dashboard", exact: true });
+    await expect(page.getByRole("banner")).toBeVisible();
+    await expect(
+      page
+        .getByRole("navigation", { name: "Основная навигация" })
+        .getByRole("link", { name: "Dashboard", exact: true }),
+    ).toBeVisible();
+    const link = page.getByRole("main").getByRole("link", { name: "Dashboard", exact: true });
     await expect(link).toHaveCount(1);
     await expect(link).toBeVisible();
     await expect(link).toHaveAttribute("href", "/dashboard");

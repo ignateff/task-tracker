@@ -11,10 +11,15 @@ async function expectNoOverflow(page: Page) {
 async function expectWelcome(page: Page) {
   await expect(page.locator("h1")).toHaveCount(1);
   await expect(page.getByRole("heading", { level: 1, name: welcome, exact: true })).toBeVisible();
-  const link = page.getByRole("link", { name: "Dashboard", exact: true });
+  const link = page.getByRole("main").getByRole("link", { name: "Dashboard", exact: true });
   await expect(link).toHaveCount(1);
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute("href", "/dashboard");
+  await expect(
+    page
+      .getByRole("navigation", { name: "Основная навигация" })
+      .getByRole("link", { name: "Dashboard", exact: true }),
+  ).toHaveAttribute("href", "/dashboard");
   await expectNoOverflow(page);
 }
 
@@ -50,7 +55,7 @@ for (const viewport of [
       await page.evaluate(() =>
         document.documentElement.setAttribute("data-navigation-marker", "set"),
       );
-      await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+      await page.getByRole("main").getByRole("link", { name: "Dashboard", exact: true }).click();
       await expectDashboard(page);
       await expect(page.locator("html")).toHaveAttribute("data-navigation-marker", "set");
       await page.goBack();
@@ -61,8 +66,14 @@ for (const viewport of [
     test("Tab exposes a visible focus indicator and Enter opens Dashboard", async ({ page }) => {
       await page.goto("/");
       await expectWelcome(page);
+      for (const name of ["Task Tracker", "Главная", "Dashboard"]) {
+        await page.keyboard.press("Tab");
+        const region =
+          name === "Dashboard" ? page.getByRole("navigation") : page.getByRole("banner");
+        await expect(region.getByRole("link", { name, exact: true })).toBeFocused();
+      }
       await page.keyboard.press("Tab");
-      const link = page.getByRole("link", { name: "Dashboard", exact: true });
+      const link = page.getByRole("main").getByRole("link", { name: "Dashboard", exact: true });
       await expect(link).toBeFocused();
       expect(await link.evaluate((element) => element.matches(":focus-visible"))).toBe(true);
       const outline = await link.evaluate((element) => {

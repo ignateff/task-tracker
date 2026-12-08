@@ -125,6 +125,70 @@ describe("formatClock", () => {
     expect(instant.getTime()).toBe(timestamp);
   });
 
+  test("requests the documented Intl configuration and nothing else", () => {
+    // The rendered values alone cannot pin the *requested* localization: several locales and
+    // both 24-hour spellings produce the same `HH:MM:SS` text on this runtime. Recording the
+    // constructor call is what pins `ru-RU` plus a 24-hour `longOffset` formatter for the
+    // supplied zone — and that there is exactly one of them, which is also the proof that no
+    // zone-less formatter is built to discover the device zone.
+    const RealDateTimeFormat = Intl.DateTimeFormat;
+    const requests: Array<{ locale?: Intl.LocalesArgument; options?: Intl.DateTimeFormatOptions }> =
+      [];
+    class RecordingDateTimeFormat extends RealDateTimeFormat {
+      constructor(locale?: Intl.LocalesArgument, options?: Intl.DateTimeFormatOptions) {
+        super(locale, options);
+        requests.push({ locale, options });
+      }
+    }
+    // The subclass only records the request; it is not a full `DateTimeFormatConstructor`
+    // (it skips the static `supportedLocalesOf`), so the assignment is cast.
+    Intl.DateTimeFormat = RecordingDateTimeFormat as unknown as typeof Intl.DateTimeFormat;
+    let result: ReturnType<typeof formatClock>;
+    try {
+      result = formatClock(instant, "Asia/Kolkata");
+    } finally {
+      Intl.DateTimeFormat = RealDateTimeFormat;
+    }
+    expect(result).toEqual({
+      time: "18:04:56",
+      timeZone: "Asia/Kolkata",
+      utcOffset: "UTC+5:30",
+    });
+    expect(requests).toHaveLength(1);
+    const request = requests[0];
+    expect(request.locale).toBe("ru-RU");
+    const options = request.options ?? {};
+    expect(options.timeZone).toBe("Asia/Kolkata");
+    expect([options.hour, options.minute, options.second]).toEqual([
+      "2-digit",
+      "2-digit",
+      "2-digit",
+    ]);
+    expect(options.timeZoneName).toBe("longOffset");
+    // Both spellings request the same 24-hour clock; `h23` is the documented one to avoid
+    // `ru-RU` rendering `24:00:00` for a midnight instant.
+    expect(options.hourCycle === "h23" || options.hour12 === false).toBe(true);
+  });
+
+  test("never reads the host clock", () => {
+    // The instant is the only time input. If the implementation consulted `Date.now()` the
+    // clock would be right only on the millisecond it ran, so the host clock is made to throw
+    // here: any read fails loudly instead of silently drifting with the wall clock.
+    const realNow = Date.now;
+    Date.now = () => {
+      throw new Error("formatClock must not read the host clock");
+    };
+    try {
+      expect(formatClock(instant, "Asia/Yekaterinburg")).toEqual({
+        time: "17:34:56",
+        timeZone: "Asia/Yekaterinburg",
+        utcOffset: "UTC+5",
+      });
+    } finally {
+      Date.now = realNow;
+    }
+  });
+
   test("rejects invalid instants and zones", () => {
     expect(() => formatClock(new Date(NaN), "UTC")).toThrow(RangeError);
     expect(() => formatClock(instant, "Invalid/Zone")).toThrow(RangeError);

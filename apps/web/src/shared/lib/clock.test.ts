@@ -1,6 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { formatClock } from "./clock";
 
+// Normalized offset contract: "UTC" for zero, otherwise a sign and the hour without
+// leading zeroes plus two-digit minutes only when the minutes are non-zero.
+const OFFSET_SHAPE = /^UTC(?:[+−](?:0|[1-9]\d?)(?::[0-5]\d)?)?$/;
+
 describe("formatClock", () => {
   const instant = new Date("2026-07-01T12:34:56Z");
   test.each([
@@ -8,10 +12,14 @@ describe("formatClock", () => {
     ["Asia/Kolkata", "18:04:56", "UTC+5:30"],
     ["America/Sao_Paulo", "09:34:56", "UTC−3"],
     ["UTC", "12:34:56", "UTC"],
+    ["Asia/Kathmandu", "18:19:56", "UTC+5:45"],
+    ["Pacific/Marquesas", "03:04:56", "UTC−9:30"],
+    ["Pacific/Chatham", "01:19:56", "UTC+12:45"],
   ])("formats %s", (timeZone, time, utcOffset) => {
     const result = formatClock(instant, timeZone);
     expect(result).toEqual({ time, timeZone, utcOffset });
-    expect(result.utcOffset).not.toMatch(/GMT|:00$|[+−]0\d/);
+    expect(result.utcOffset).toMatch(OFFSET_SHAPE);
+    expect(result.utcOffset).not.toContain("GMT");
   });
 
   test("renders a negative offset with the Unicode minus sign", () => {

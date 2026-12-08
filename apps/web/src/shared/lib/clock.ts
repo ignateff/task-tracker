@@ -4,6 +4,12 @@ export interface ClockDisplay {
   utcOffset: string;
 }
 
+/**
+ * Turns an Intl `longOffset` label (`GMT`, `GMT+05:00`, `GMT-03:00`, ...) into display
+ * text such as `UTC`, `UTC+5`, `UTC+5:30`, `UTC−3`. Hour zero-padding is stripped,
+ * minutes are omitted when zero and otherwise kept as the two digits Intl supplies,
+ * and the ASCII hyphen becomes U+2212. Unrecognized labels throw instead of guessing.
+ */
 function normalizeOffset(offset: string): string {
   if (offset === "GMT") return "UTC";
 

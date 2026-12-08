@@ -179,6 +179,25 @@ describe("formatClock", () => {
     expect(instant.getTime()).toBe(timestamp);
   });
 
+  test("returns an independent result object on every call", () => {
+    // "Retains no mutable per-call state" also means the caller owns what it is handed. The
+    // repeated-call assertions above only prove that each call computes the right *values*; a
+    // module-level cache (a tempting optimization, since a formatter is built per call) would
+    // still pass them while handing two consumers the very same object, so one consumer's
+    // later mutation would silently rewrite another's displayed time. KB-007 holds a result
+    // across renders, which is exactly when that aliasing would surface.
+    const first = formatClock(instant, "UTC");
+    const second = formatClock(instant, "UTC");
+    expect(second).not.toBe(first);
+    first.time = "99:99:99";
+    first.utcOffset = "mangled";
+    expect(formatClock(instant, "UTC")).toEqual({
+      time: "12:34:56",
+      timeZone: "UTC",
+      utcOffset: "UTC",
+    });
+  });
+
   test("never starts timers or schedules work", () => {
     // Purity has a "no timers" clause beyond "no host clock": the formatter is a pure mapping
     // from (instant, zone) to display text, so a `setTimeout`/`setInterval`/`queueMicrotask`

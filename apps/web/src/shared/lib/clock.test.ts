@@ -107,6 +107,16 @@ describe("formatClock", () => {
   test("rejects invalid instants and zones", () => {
     expect(() => formatClock(new Date(NaN), "UTC")).toThrow(RangeError);
     expect(() => formatClock(instant, "Invalid/Zone")).toThrow(RangeError);
+    expect(() => formatClock(instant, "")).toThrow(RangeError);
+  });
+
+  test("never falls back to the host zone for a missing zone", () => {
+    // `Intl` reads an absent `timeZone` option as the host zone, so a value that escaped the
+    // types (an unset stored preference, a JS caller) would silently render the local time of
+    // whatever machine runs this. That is precisely the fallback the contract forbids, so it
+    // has to throw rather than produce a plausible-looking clock.
+    expect(() => formatClock(instant, undefined as unknown as string)).toThrow(RangeError);
+    expect(() => formatClock(instant, null as unknown as string)).toThrow(RangeError);
   });
 
   test("keeps every supported zone inside the documented output shape", () => {

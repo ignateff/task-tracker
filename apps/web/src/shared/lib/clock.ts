@@ -35,6 +35,12 @@ function normalizeOffset(offset: string): string {
 }
 
 export function formatClock(instant: Date, timeZone: string): ClockDisplay {
+  // `Intl.DateTimeFormat` treats a missing `timeZone` option as "use the host zone", which
+  // is exactly the silent fallback this contract forbids; a value that slipped past the
+  // types (an unset stored preference, a JS caller) must fail loudly instead.
+  if (typeof timeZone !== "string") {
+    throw new RangeError(`Time zone must be a string, received ${String(timeZone)}`);
+  }
   const formatter = new Intl.DateTimeFormat("ru-RU", {
     timeZone,
     hour: "2-digit",

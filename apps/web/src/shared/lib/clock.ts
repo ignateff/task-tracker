@@ -8,7 +8,12 @@ export interface ClockDisplay {
  * Turns an Intl `longOffset` label (`GMT`, `GMT+05:00`, `GMT-03:00`, ...) into display
  * text such as `UTC`, `UTC+5`, `UTC+5:30`, `UTC−3`. Hour zero-padding is stripped,
  * minutes are omitted when zero and otherwise kept as the two digits Intl supplies,
- * and the ASCII hyphen becomes U+2212. Unrecognized labels throw instead of guessing.
+ * and the ASCII hyphen becomes U+2212.
+ *
+ * The clock contract covers whole-minute offsets only. Anything else throws instead of
+ * guessing: historical sub-minute local-mean-time offsets (`GMT+00:17:30`, still emitted
+ * by ICU for very old instants) and unknown labels (`GMT+05`) cannot be rounded to the
+ * nearest minute without reporting an offset that disagrees with the displayed time.
  */
 function normalizeOffset(offset: string): string {
   if (offset === "GMT") return "UTC";

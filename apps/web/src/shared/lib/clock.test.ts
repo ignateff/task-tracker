@@ -70,4 +70,19 @@ describe("formatClock", () => {
     expect(() => formatClock(new Date(NaN), "UTC")).toThrow(RangeError);
     expect(() => formatClock(instant, "Invalid/Zone")).toThrow(RangeError);
   });
+
+  test("rejects offsets finer than a minute instead of rounding them", () => {
+    // Liberia really did run on -00:44:30 until January 1972 and ICU still reports it.
+    // Rounding to `UTC−0:44` would contradict the displayed time, so the documented
+    // whole-minute contract refuses the instant rather than reporting a wrong offset.
+    expect(() => formatClock(new Date("1971-06-01T00:00:00Z"), "Africa/Monrovia")).toThrow(
+      RangeError,
+    );
+    // After Liberia switched to UTC the same zone formats normally.
+    expect(formatClock(new Date("1972-06-01T00:00:00Z"), "Africa/Monrovia")).toEqual({
+      time: "00:00:00",
+      timeZone: "Africa/Monrovia",
+      utcOffset: "UTC",
+    });
+  });
 });

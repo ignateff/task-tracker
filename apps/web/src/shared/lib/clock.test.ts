@@ -1,0 +1,45 @@
+import { describe, expect, test } from "vitest";
+import { formatClock } from "./clock";
+
+describe("formatClock", () => {
+  const instant = new Date("2026-07-01T12:34:56Z");
+  test.each([
+    ["Asia/Yekaterinburg", "17:34:56", "UTC+5"],
+    ["Asia/Kolkata", "18:04:56", "UTC+5:30"],
+    ["America/Sao_Paulo", "09:34:56", "UTC−3"],
+    ["UTC", "12:34:56", "UTC"],
+  ])("formats %s", (timeZone, time, utcOffset) => {
+    const result = formatClock(instant, timeZone);
+    expect(result).toEqual({ time, timeZone, utcOffset });
+    expect(result.utcOffset).not.toMatch(/GMT|:00$|[+−]0\d/);
+  });
+
+  test("uses midnight rather than 24 hours and handles day rollover", () => {
+    expect(formatClock(new Date("2026-07-01T00:00:00Z"), "UTC").time).toBe("00:00:00");
+    expect(formatClock(new Date("2026-07-01T23:59:59Z"), "Asia/Kolkata").time).toBe("05:29:59");
+  });
+
+  test.each([
+    ["2026-01-15T12:00:00Z", "07:00:00", "UTC−5"],
+    ["2026-07-15T12:00:00Z", "08:00:00", "UTC−4"],
+  ])("uses the seasonal offset at %s", (date, time, utcOffset) => {
+    expect(formatClock(new Date(date), "America/New_York")).toEqual({
+      time,
+      timeZone: "America/New_York",
+      utcOffset,
+    });
+  });
+
+  test("does not mutate its instant or retain zone state", () => {
+    const timestamp = instant.getTime();
+    const first = formatClock(instant, "Asia/Kolkata");
+    formatClock(instant, "UTC");
+    expect(formatClock(instant, "Asia/Kolkata")).toEqual(first);
+    expect(instant.getTime()).toBe(timestamp);
+  });
+
+  test("rejects invalid instants and zones", () => {
+    expect(() => formatClock(new Date(NaN), "UTC")).toThrow(RangeError);
+    expect(() => formatClock(instant, "Invalid/Zone")).toThrow(RangeError);
+  });
+});

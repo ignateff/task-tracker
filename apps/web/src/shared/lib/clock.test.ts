@@ -145,6 +145,36 @@ describe("formatClock", () => {
     expect(instant.getTime()).toBe(timestamp);
   });
 
+  test("never starts timers or schedules work", () => {
+    // Purity has a "no timers" clause beyond "no host clock": the formatter is a pure mapping
+    // from (instant, zone) to display text, so a `setTimeout`/`setInterval`/`queueMicrotask`
+    // inside it would hand a future caller a pending callback it never asked for. Absence is
+    // only observable by making the scheduling functions throw: a stubbed-out call would
+    // otherwise complete silently and this test would pass no matter what the module did.
+    const realSetTimeout = globalThis.setTimeout;
+    const realSetInterval = globalThis.setInterval;
+    const realQueueMicrotask = globalThis.queueMicrotask;
+    const reject = (name: string) => () => {
+      throw new Error(`formatClock must not schedule work (${name})`);
+    };
+    globalThis.setTimeout = reject("setTimeout") as unknown as typeof globalThis.setTimeout;
+    globalThis.setInterval = reject("setInterval") as unknown as typeof globalThis.setInterval;
+    globalThis.queueMicrotask = reject(
+      "queueMicrotask",
+    ) as unknown as typeof globalThis.queueMicrotask;
+    try {
+      expect(formatClock(instant, "Asia/Kolkata")).toEqual({
+        time: "18:04:56",
+        timeZone: "Asia/Kolkata",
+        utcOffset: "UTC+5:30",
+      });
+    } finally {
+      globalThis.setTimeout = realSetTimeout;
+      globalThis.setInterval = realSetInterval;
+      globalThis.queueMicrotask = realQueueMicrotask;
+    }
+  });
+
   test("requests the documented Intl configuration and nothing else", () => {
     // The rendered values alone cannot pin the *requested* localization: several locales and
     // both 24-hour spellings produce the same `HH:MM:SS` text on this runtime. Recording the

@@ -109,6 +109,22 @@ describe("formatClock", () => {
     expect(() => formatClock(instant, "Invalid/Zone")).toThrow(RangeError);
   });
 
+  test("keeps every supported zone inside the documented output shape", () => {
+    // The shape contract has to describe whatever this runtime's tzdata can actually emit,
+    // not just the hand-picked fixtures above: enumerate every zone the runtime knows at
+    // one instant so a long-offset label shape nobody predicted fails here instead of
+    // reaching callers. Only shape and label echo are asserted, so tzdata revisions that
+    // move an offset cannot make this test lie about the contract.
+    const zones = ["UTC", ...Intl.supportedValuesOf("timeZone")];
+    expect(zones.length).toBeGreaterThan(400);
+    for (const timeZone of zones) {
+      const result = formatClock(instant, timeZone);
+      expect(result.time, timeZone).toMatch(TIME_SHAPE);
+      expect(result.utcOffset, timeZone).toMatch(OFFSET_SHAPE);
+      expect(result.timeZone, timeZone).toBe(timeZone);
+    }
+  });
+
   test("rejects offsets finer than a minute instead of rounding them", () => {
     // Liberia really did run on -00:44:30 until January 1972 and ICU still reports it.
     // Rounding to `UTC−0:44` would contradict the displayed time, so the documented

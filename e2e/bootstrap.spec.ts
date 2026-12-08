@@ -1,9 +1,13 @@
 import { expect, test } from "@playwright/test";
 
+// Pin the browser date so the copyright year in the footer never breaks the snapshots in January.
+const screenshotTime = new Date("2026-07-01T12:00:00Z");
+
 test("the welcome page loads and renders at desktop and mobile widths", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
 
+  await page.clock.setFixedTime(screenshotTime);
   await page.setViewportSize({ width: 1280, height: 720 });
   const response = await page.goto("/");
   expect(response?.ok()).toBe(true);
@@ -34,6 +38,10 @@ test("the welcome page loads and renders at desktop and mobile widths", async ({
     await expect(link).toHaveCount(1);
     await expect(link).toBeVisible();
     await expect(link).toHaveAttribute("href", "/dashboard");
+    const footer = page.getByRole("contentinfo");
+    await expect(footer).toHaveCount(1);
+    await expect(footer).toBeVisible();
+    await expect(footer).toHaveText(`© ${screenshotTime.getFullYear()} Task Tracker`);
     await expect(page).toHaveScreenshot(`starter-${name}.png`);
   }
   expect(errors).toEqual([]);

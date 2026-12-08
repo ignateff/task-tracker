@@ -1,5 +1,6 @@
 import { Button, Container, Stack, Title } from "@mantine/core";
 import { Link } from "react-router-dom";
+import { WelcomeFooter } from "./WelcomeFooter";
 import { WelcomeHeader } from "./WelcomeHeader";
 
 export function WelcomePage() {
@@ -14,6 +15,7 @@ export function WelcomePage() {
           </Button>
         </Stack>
       </Container>
+      <WelcomeFooter />
     </>
   );
 }

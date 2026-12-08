@@ -1,6 +1,6 @@
 # Task Tracker
 
-A board where tasks move through planning, execution and review. The visible clock surface reports the current time for a region chosen by the viewer.
+A board where tasks move through planning, execution and review. These are the words used for local time and time zones on the board.
 
 ## Language
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { formatClock } from "./clock";
+import { formatClock, type ClockDisplay } from "./clock";
 
 // Normalized offset contract: "UTC" for a zero offset, otherwise a sign plus the hour
 // without leading zeroes and two-digit minutes only when the minutes are non-zero. A
@@ -9,6 +9,39 @@ import { formatClock } from "./clock";
 // real offset into the zero-offset spelling `UTC`.
 const OFFSET_SHAPE = /^UTC(?:[+−](?:0:(?:0[1-9]|[1-5]\d)|[1-9]\d?(?::(?:0[1-9]|[1-5]\d))?))?$/;
 const TIME_SHAPE = /^\d{2}:\d{2}:\d{2}$/;
+
+/**
+ * Reads a normalized offset label (`UTC`, `UTC+5`, `UTC−0:30`, ...) back into minutes.
+ * Returns `null` for anything outside the documented shape so a caller fails loudly
+ * instead of silently treating an unreadable label as a zero offset.
+ */
+function offsetMinutes(utcOffset: string): number | null {
+  if (utcOffset === "UTC") return 0;
+  const match = /^UTC([+−])(\d{1,2})(?::(\d{2}))?$/.exec(utcOffset);
+  if (!match) return null;
+  const [, sign, hours, minutes] = match;
+  const magnitude = Number(hours) * 60 + Number(minutes ?? "0");
+  return sign === "−" ? -magnitude : magnitude;
+}
+
+/**
+ * Cross-checks the two display fields against each other: the printed time has to be the
+ * instant shifted by exactly the printed offset. The shape assertions accept any
+ * well-formed label, so without this a sign flip (`GMT-03:00` rendered as `UTC+3`) or
+ * swapped hour/minute digits would only be caught for zones the fixture table happens to
+ * name. Running this in the fixture table as well ties the offset parser itself to
+ * known-good values before the all-zone sweep relies on it.
+ */
+function expectTimeToMatchOffset(instant: Date, result: ClockDisplay): void {
+  const minutes = offsetMinutes(result.utcOffset);
+  if (minutes === null) {
+    throw new Error(`${result.timeZone} produced an unreadable offset: ${result.utcOffset}`);
+  }
+  const shifted = new Date(instant.getTime() + minutes * 60_000);
+  expect(result.time, `${result.timeZone} ${result.utcOffset}`).toBe(
+    shifted.toISOString().slice(11, 19),
+  );
+}
 
 /**
  * Runs `run` against a stand-in `Intl.DateTimeFormat` that reports `parts` verbatim, so the
@@ -58,6 +91,7 @@ describe("formatClock", () => {
     expect(result.utcOffset).not.toContain("GMT");
     expect(result.utcOffset).not.toContain(":00");
     expect(result.utcOffset).not.toMatch(/[+−]0\d/);
+    expectTimeToMatchOffset(instant, result);
   });
 
   test("rejects the offset shapes the contract forbids", () => {
@@ -267,6 +301,10 @@ describe("formatClock", () => {
       expect(result.time, timeZone).toMatch(TIME_SHAPE);
       expect(result.utcOffset, timeZone).toMatch(OFFSET_SHAPE);
       expect(result.timeZone, timeZone).toBe(timeZone);
+      // Shape and label can both be right while the pair still disagrees: the offset has to
+      // describe the same instant as the printed time, checked against the runtime's own
+      // arithmetic rather than a fixture table, so a tzdata update cannot make this lie.
+      expectTimeToMatchOffset(instant, result);
     }
   });
 

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.env
+.mise.local.toml
+.DS_Store
+coverage/
+.vitest/
+playwright-report/
+test-results/
+.fusion/
+.worktrees/

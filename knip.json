@@ -1,0 +1,40 @@
+{
+  "ignoreIssues": {
+    "generated/sdk/client.ts": ["exports", "types"]
+  },
+  "workspaces": {
+    ".": {
+      "ignoreBinaries": [
+        "hk",
+        "jactionlint",
+        "shellcheck",
+        "hadolint",
+        "betterleaks",
+        "osv-scanner"
+      ],
+      "ignoreDependencies": ["@typespec/http", "@typespec/openapi", "@typespec/openapi3"],
+      "orval": {
+        "config": ["contract/orval.config.ts"]
+      },
+      "playwright": {
+        "config": ["playwright.config.ts"]
+      },
+      "vitest": {
+        "config": ["vitest.config.ts"]
+      }
+    },
+    "apps/web": {
+      "ignoreDependencies": [
+        "lucide-react",
+        "@testing-library/dom",
+        "@testing-library/jest-dom",
+        "@testing-library/react",
+        "jsdom"
+      ],
+      "vite": {
+        "config": ["vite.config.ts"]
+      }
+    }
+  },
+  "ignore": ["scripts/secrets-baseline.d.mts"]
+}

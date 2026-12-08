@@ -1,0 +1,63 @@
+{
+  "name": "fusion-task-tracker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check:quick": "pnpm run lint && pnpm run format:check && pnpm run typecheck",
+    "check:files": "hk check --all --check",
+    "check:push": "pnpm run check:quick && pnpm run lint:unused && pnpm run lint:workflows && pnpm run lint:shell && pnpm run lint:docker && pnpm run check:secrets && pnpm run check:commits",
+    "lint": "oxlint --deny-warnings apps",
+    "lint:unused": "knip",
+    "lint:workflows": "node scripts/check-workflows.mjs",
+    "lint:shell": "shellcheck scripts/*.sh",
+    "lint:docker": "hadolint --failure-threshold style Dockerfile",
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "check:vulnerabilities": "node scripts/check-vulnerabilities.mjs",
+    "check:security": "pnpm run lint:workflows && pnpm run check:secrets && pnpm run check:vulnerabilities",
+    "check:commits": "node scripts/check-commits.mjs",
+    "lint:commit-message": "commitlint --strict --edit",
+    "format:check": "oxfmt --check .",
+    "format": "oxfmt .",
+    "typecheck": "pnpm -r --if-present typecheck && tsc -p scripts/tsconfig.json",
+    "test": "vitest run",
+    "test:skills-integrity": "node scripts/check-matt-skills.mjs && vitest run scripts/matt-skills-integrity.test.ts",
+    "build": "pnpm -r --if-present build",
+    "generate": "tsp compile contract/main.tsp && orval --config contract/orval.config.ts",
+    "check:generated": "node scripts/check-generated.mjs",
+    "test:e2e": "playwright test",
+    "test:e2e:install": "playwright install chromium",
+    "test:e2e:visual:update": "playwright test e2e/bootstrap.spec.ts --update-snapshots",
+    "check:contract-http": "node scripts/check-contract-http.mjs apps/web/src/health.contract.test.ts && vitest run apps/web/src/health.contract.test.ts",
+    "dev": "pnpm --filter @task-tracker/web dev",
+    "test:docker-smoke": "bash scripts/docker-smoke.sh"
+  },
+  "devDependencies": {
+    "@babel/parser": "^8.0.10",
+    "@commitlint/cli": "21.2.4",
+    "@commitlint/config-conventional": "21.2.4",
+    "@playwright/test": "^1.64.1",
+    "@types/node": "24.19.2",
+    "@typespec/compiler": "1.18.1",
+    "@typespec/http": "1.18.0",
+    "@typespec/openapi": "1.18.0",
+    "@typespec/openapi3": "1.18.0",
+    "knip": "6.44.1",
+    "openapi-backend": "5.23.0",
+    "orval": "8.45.0",
+    "oxfmt": "0.75.0",
+    "oxlint": "1.90.0",
+    "typescript": "7.0.2",
+    "vitest": "5.0.5",
+    "yaml": "2.9.1"
+  },
+  "packageManager": "pnpm@10.19.0",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ],
+    "overrides": {
+      "@scalar/json-magic@0.13.5>undici": "7.30.1",
+      "execa@9.6.1>cross-spawn": "7.1.1"
+    }
+  }
+}

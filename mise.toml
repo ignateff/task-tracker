@@ -1,0 +1,69 @@
+[settings]
+experimental = true
+
+[tools]
+node = "24.22.2"
+pnpm = "10.19.0"
+hk = "2.9.0"
+pkl = "0.32.2"
+jactionlint = "2.3.0"
+shellcheck = "0.11.0"
+"github:betterleaks/betterleaks" = "1.10.0"
+"github:google/osv-scanner" = "2.7.0"
+hadolint = "2.15.1"
+
+[env]
+NODE_ENV = "development"
+
+[tasks.install]
+run = "pnpm install --frozen-lockfile"
+
+[tasks.install-hooks]
+run = "hk install --mise"
+
+[tasks.dev]
+run = "pnpm run dev"
+
+[tasks."check:files"]
+run = "pnpm run check:files"
+
+[tasks."check:quick"]
+run = "pnpm run check:quick"
+
+[tasks."check:push"]
+run = "pnpm run check:push"
+
+[tasks."check:security"]
+run = "pnpm run check:security"
+
+[tasks."check:secrets"]
+run = "pnpm run check:secrets"
+
+[tasks."lint:commit-message"]
+run = "pnpm run lint:commit-message"
+
+[tasks."test:e2e:install"]
+run = "pnpm run test:e2e:install"
+
+[tasks.check]
+description = "Run the same checks locally and in CI"
+run = [
+  "pnpm run check:files",
+  "pnpm run lint:unused",
+  "pnpm run lint:workflows",
+  "pnpm run lint:shell",
+  "pnpm run lint:docker",
+  "pnpm run check:secrets",
+  "pnpm run check:commits",
+  "pnpm run check:vulnerabilities",
+  "pnpm run lint",
+  "pnpm run format:check",
+  "pnpm run typecheck",
+  "pnpm run test",
+  "pnpm run test:skills-integrity",
+  "pnpm run test:e2e",
+  "pnpm run check:contract-http",
+  "pnpm run check:generated",
+  "pnpm run build",
+  "pnpm run test:docker-smoke",
+]

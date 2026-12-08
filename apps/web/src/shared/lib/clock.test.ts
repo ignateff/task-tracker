@@ -1,10 +1,13 @@
 import { describe, expect, test } from "vitest";
 import { formatClock } from "./clock";
 
-// Normalized offset contract: "UTC" for zero, otherwise a sign and the hour without
-// leading zeroes plus two-digit minutes only when the minutes are non-zero. A signed
-// zero (`UTC+0`) and an all-zero minute suffix (`UTC+5:00`) are both violations.
-const OFFSET_SHAPE = /^UTC(?:[+−][1-9]\d?(?::(?:0[1-9]|[1-5]\d))?)?$/;
+// Normalized offset contract: "UTC" for a zero offset, otherwise a sign plus the hour
+// without leading zeroes and two-digit minutes only when the minutes are non-zero. A
+// signed zero (`UTC+0`) and an all-zero minute suffix (`UTC+5:00`) are both violations.
+// A sub-hour offset keeps its bare `0` hour (`UTC+0:30`): the hour zero is only droppable
+// once some other digit carries the magnitude, and dropping the sign as well would turn a
+// real offset into the zero-offset spelling `UTC`.
+const OFFSET_SHAPE = /^UTC(?:[+−](?:0:(?:0[1-9]|[1-5]\d)|[1-9]\d?(?::(?:0[1-9]|[1-5]\d))?))?$/;
 const TIME_SHAPE = /^\d{2}:\d{2}:\d{2}$/;
 
 describe("formatClock", () => {
@@ -31,12 +34,44 @@ describe("formatClock", () => {
   });
 
   test("rejects the offset shapes the contract forbids", () => {
-    for (const forbidden of ["UTC+0", "UTC−0", "UTC+5:00", "GMT+05:00", "UTC+05", "UTC+5:5"]) {
+    for (const forbidden of [
+      "UTC+0",
+      "UTC−0",
+      "UTC+0:00",
+      "UTC+5:00",
+      "GMT+05:00",
+      "UTC+05",
+      "UTC+5:5",
+      "UTC+014",
+    ]) {
       expect(forbidden).not.toMatch(OFFSET_SHAPE);
     }
-    for (const allowed of ["UTC", "UTC+5", "UTC+5:30", "UTC−3", "UTC+14", "UTC−9:30"]) {
+    for (const allowed of [
+      "UTC",
+      "UTC+5",
+      "UTC+5:30",
+      "UTC−3",
+      "UTC+14",
+      "UTC−9:30",
+      "UTC+0:30",
+      "UTC−0:30",
+    ]) {
       expect(allowed).toMatch(OFFSET_SHAPE);
     }
+  });
+
+  test("keeps a sub-hour offset distinct from a zero offset", () => {
+    // French Equatorial Africa really did run on +00:30 until 1919 and ICU still reports
+    // `GMT+00:30` for that window, so the whole-minute contract has to render it. The
+    // bare `0` hour is what distinguishes the offset from the zero-offset spelling `UTC`.
+    const result = formatClock(new Date("1916-07-01T12:00:00Z"), "Africa/Douala");
+    expect(result).toEqual({
+      time: "12:30:00",
+      timeZone: "Africa/Douala",
+      utcOffset: "UTC+0:30",
+    });
+    expect(result.utcOffset).toMatch(OFFSET_SHAPE);
+    expect(result.utcOffset).not.toBe("UTC");
   });
 
   test("renders a negative offset with the Unicode minus sign", () => {

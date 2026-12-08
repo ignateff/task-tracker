@@ -14,6 +14,12 @@ describe("formatClock", () => {
     expect(result.utcOffset).not.toMatch(/GMT|:00$|[+−]0\d/);
   });
 
+  test("renders a negative offset with the Unicode minus sign", () => {
+    const { utcOffset } = formatClock(instant, "America/Sao_Paulo");
+    expect(utcOffset).toBe("UTC\u22123");
+    expect(utcOffset).not.toContain("-");
+  });
+
   test("uses midnight rather than 24 hours and handles day rollover", () => {
     expect(formatClock(new Date("2026-07-01T00:00:00Z"), "UTC").time).toBe("00:00:00");
     expect(formatClock(new Date("2026-07-01T23:59:59Z"), "Asia/Kolkata").time).toBe("05:29:59");

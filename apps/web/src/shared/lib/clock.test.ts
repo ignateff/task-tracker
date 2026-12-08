@@ -298,6 +298,30 @@ describe("formatClock", () => {
     expect(() => formatClock(instant, "")).toThrow(RangeError);
   });
 
+  test("echoes the requested zone label verbatim, whatever form Intl accepts", () => {
+    // The label reports what the caller asked for, not what tzdata calls the zone, because
+    // KB-007 puts it on screen next to the time. Two plausible "hardening" changes would
+    // break that silently and are therefore pinned here: canonicalizing the label through
+    // `resolvedOptions().timeZone` (`Etc/UTC` and `utc` both resolve to `UTC`, so the user's
+    // choice would be renamed), and validating the input against an IANA-shaped allowlist
+    // (which would reject identifiers Intl accepts: the lowercase `utc` spelling and the
+    // ECMA-402 offset identifier `+05:00`).
+    const cases = [
+      ["Etc/UTC", "12:34:56", "UTC"],
+      ["utc", "12:34:56", "UTC"],
+      ["+05:00", "17:34:56", "UTC+5"],
+    ] as const;
+    for (const [timeZone, time, utcOffset] of cases) {
+      const result = formatClock(instant, timeZone);
+      expect(result).toEqual({ time, timeZone, utcOffset });
+      expect(result.timeZone).toBe(timeZone);
+      expectTimeToMatchOffset(instant, result);
+    }
+    // Identically offset spellings stay distinguishable only while the label is echoed
+    // rather than re-derived from tzdata.
+    expect(formatClock(instant, "Etc/UTC").timeZone).not.toBe(formatClock(instant, "UTC").timeZone);
+  });
+
   test("never falls back to the host zone for a missing zone", () => {
     // `Intl` reads an absent `timeZone` option as the host zone, so a value that escaped the
     // types (an unset stored preference, a JS caller) would silently render the local time of

@@ -74,6 +74,20 @@ describe("formatClock", () => {
     expect(result.utcOffset).not.toBe("UTC");
   });
 
+  test.each([
+    // `Asia/Taipei` ran on +08:06 local mean time before 1896 and `America/Bahia_Banderas`
+    // on -07:01 before 1922; ICU still reports both, so the whole-minute contract has to
+    // render minutes whose leading zero carries the value (`:06`, `:01`) without ever
+    // shortening them to a single digit.
+    ["1850-01-15T12:00:00Z", "Asia/Taipei", "20:06:00", "UTC+8:06"],
+    ["1850-01-15T12:00:00Z", "America/Bahia_Banderas", "04:59:00", "UTC−7:01"],
+  ])("keeps leading zeroes in offset minutes for %s in %s", (date, timeZone, time, utcOffset) => {
+    const result = formatClock(new Date(date), timeZone);
+    expect(result).toEqual({ time, timeZone, utcOffset });
+    expect(result.utcOffset).toMatch(OFFSET_SHAPE);
+    expect(result.utcOffset).not.toMatch(/:[0-9]$/);
+  });
+
   test("renders a negative offset with the Unicode minus sign", () => {
     const { utcOffset } = formatClock(instant, "America/Sao_Paulo");
     expect(utcOffset).toBe("UTC\u22123");

@@ -5,7 +5,9 @@ import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Outlet, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { DashboardPage } from "./pages/dashboard";
+import { WelcomePage } from "./pages/welcome";
 
 const queryClient = new QueryClient();
 const container = document.getElementById("root");
@@ -17,7 +19,8 @@ createRoot(container).render(
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<Outlet />} />
+            <Route path="/" element={<WelcomePage />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
           </Routes>
         </BrowserRouter>
       </QueryClientProvider>

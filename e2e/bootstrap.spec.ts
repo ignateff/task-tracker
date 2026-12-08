@@ -1,16 +1,34 @@
 import { expect, test } from "@playwright/test";
 
-test("the empty starter loads and renders at desktop and mobile widths", async ({ page }) => {
+test("the welcome page loads and renders at desktop and mobile widths", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
 
+  await page.setViewportSize({ width: 1280, height: 720 });
   const response = await page.goto("/");
   expect(response?.ok()).toBe(true);
   await expect(page).toHaveTitle("Task Tracker");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ru");
   await expect(page.locator("html")).toHaveAttribute("data-mantine-color-scheme", "light");
-  await expect(page).toHaveScreenshot("starter-desktop.png");
 
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page).toHaveScreenshot("starter-mobile.png");
+  for (const [name, viewport] of [
+    ["desktop", { width: 1280, height: 720 }],
+    ["mobile", { width: 390, height: 844 }],
+  ] as const) {
+    await page.setViewportSize(viewport);
+    await expect(page.locator("h1")).toHaveCount(1);
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Добро пожаловать в Task tracker",
+        exact: true,
+      }),
+    ).toBeVisible();
+    const link = page.getByRole("link", { name: "Dashboard", exact: true });
+    await expect(link).toHaveCount(1);
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href", "/dashboard");
+    await expect(page).toHaveScreenshot(`starter-${name}.png`);
+  }
   expect(errors).toEqual([]);
 });

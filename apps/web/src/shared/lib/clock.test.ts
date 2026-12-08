@@ -23,6 +23,13 @@ describe("formatClock", () => {
     // Two-digit hour with zero minutes: the hour must not be zero-padded and the
     // minutes suffix must still be dropped, so `UTC+14` and never `UTC+14:00`.
     ["Pacific/Kiritimati", "02:34:56", "UTC+14"],
+    // `Etc/GMT+5` carries a POSIX-style inverted sign and really is UTC−5, so the module
+    // must report the offset tzdata resolves for the instant rather than "correcting" a
+    // sign that looks wrong against the zone name.
+    ["Etc/GMT+5", "07:34:56", "UTC−5"],
+    // The only widely used negative sub-hour offset: the bare-`0`-hour exemption belongs
+    // to offsets whose hour is zero, so a non-zero hour must never grow extra padding.
+    ["America/St_Johns", "10:04:56", "UTC−2:30"],
   ])("formats %s", (timeZone, time, utcOffset) => {
     const result = formatClock(instant, timeZone);
     expect(result).toEqual({ time, timeZone, utcOffset });

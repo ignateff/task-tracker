@@ -277,10 +277,29 @@ describe("formatClock", () => {
     // The instant is the only time input. If the implementation consulted `Date.now()` the
     // clock would be right only on the millisecond it ran, so the host clock is made to throw
     // here: any read fails loudly instead of silently drifting with the wall clock.
-    const realNow = Date.now;
-    Date.now = () => {
+    //
+    // Guarding `Date.now` alone would leave the other way to read the host clock open: a
+    // zero-argument `new Date()` (or a bare `Date()` call) silently supplies the current
+    // instant, which is the one input the caller was supposed to control. The constructor is
+    // therefore replaced with a subclass that only tolerates explicit arguments, so a
+    // mutation that reached for the wall clock fails here rather than rendering "now" as
+    // though the caller had passed it in.
+    const RealDate = Date;
+    const realNow = RealDate.now;
+    RealDate.now = () => {
       throw new Error("formatClock must not read the host clock");
     };
+    class GuardedDate extends RealDate {
+      constructor(...args: unknown[]) {
+        if (args.length === 0) {
+          throw new Error("formatClock must not construct the host clock");
+        }
+        // Only an explicit-argument construction is allowed through; the shape of the
+        // arguments is irrelevant because the contract never builds a date of its own.
+        super(...(args as [number, number]));
+      }
+    }
+    globalThis.Date = GuardedDate as unknown as DateConstructor;
     try {
       expect(formatClock(instant, "Asia/Yekaterinburg")).toEqual({
         time: "17:34:56",
@@ -288,7 +307,8 @@ describe("formatClock", () => {
         utcOffset: "UTC+5",
       });
     } finally {
-      Date.now = realNow;
+      RealDate.now = realNow;
+      globalThis.Date = RealDate;
     }
   });
 

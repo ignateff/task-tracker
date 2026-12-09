@@ -8,9 +8,3 @@ coverage/
 .vitest/
 playwright-report/
 test-results/
-.fusion/
-.worktrees/
-.pi/
-fusion.db
-fusion.db-wal
-fusion.db-shm

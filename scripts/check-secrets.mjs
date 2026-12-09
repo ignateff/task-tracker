@@ -34,7 +34,7 @@ try {
     accepted = validateBaseline(JSON.parse(readFileSync(baselinePath, "utf8")));
   } else if (
     existsSync("package.json") &&
-    JSON.parse(readFileSync("package.json", "utf8")).name === "fusion-task-tracker"
+    JSON.parse(readFileSync("package.json", "utf8")).name === "task-tracker"
   ) {
     throw new Error("Required secrets baseline is missing");
   }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-image="fusion-task-tracker-smoke:$$"
+image="task-tracker-smoke:$$"
 container=""
 cleanup() {
   if [[ -n "$container" ]]; then docker rm -f "$container" >/dev/null; fi

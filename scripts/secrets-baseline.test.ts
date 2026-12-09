@@ -139,7 +139,7 @@ test("CLI accepts reviewed exact blobs but rejects changed same-line secrets and
 
 test("CLI enforces expiry even without findings and requires the application policy", () => {
   const root = repository();
-  writeFileSync(join(root, "package.json"), JSON.stringify({ name: "fusion-task-tracker" }));
+  writeFileSync(join(root, "package.json"), JSON.stringify({ name: "task-tracker" }));
   expect(command(root, "node", [script]).status).toBe(1);
   writeBaseline(root, { ...baseline([]), expires: "2000-01-01" });
   const expired = command(root, "node", [script]);
